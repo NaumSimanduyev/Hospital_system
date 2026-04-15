@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdbool.h>
 #define Max_Docs 100 //Numbers for maximum doctors
+printf("Hrtyyt");
 
 // Data Structure part
 typedef struct {
