@@ -3,7 +3,6 @@
 #include <string.h>
 #include <stdbool.h>
 #define Max_Docs 100 //Numbers for maximum doctors
-printf("Hrtyyt");
 
 // Data Structure part
 typedef struct {
@@ -14,10 +13,27 @@ typedef struct {
     char ava[50];
 } Doctor;
 
+typedef struct{
+    char name[100];
+    int age;
+    int cont;
+    char **dis;
+    int countdis;
+    int id;
+    Doctor Doctor;
+
+}Patient;
+
+typedef struct {
+    Patient patients;
+    float amount;
+    bool paid; 
+} Billing;
+
 Doctor *doctors = NULL;
 int count_doc=0;
-
-
+int count_bill=0;
+Billing bills[100];// potom pomenyat na rashireniye po x2
 
 // Helper function to remove the extra newline character from fgets
 void clean_newline(char *str) {
@@ -148,16 +164,6 @@ void Menu() {
     } while (choice != 5);
 }
 
-typedef struct{
-    char name[100];
-    int age;
-    int cont;
-    char **dis;
-    int countdis;
-    int id;
-    Doctor Doctor;
-
-}Patient;
 
 Patient patients[5] = {0}; 
 int count_pat = 0;
@@ -205,11 +211,6 @@ void retrieve(Patient patients[],int id,int num){
     }
 }
 
-typedef struct {
-    Patient patients;
-    float amount;
-    bool paid; 
-} Billing;
 
 typedef struct {
 	int id_of_procedure;
@@ -235,8 +236,11 @@ void generate_bill(Billing *b, Patient *p,int bill_id[],Services arr[],int lengt
 	    }
     }
 	b->amount =sum;
-    b->paid = false; 
+    bills[count_bill] = *b;
+    count_bill++;
+
 }
+
 
 void pay_bill(Billing *b) {
     int sum_paid = 0;
@@ -245,14 +249,22 @@ void pay_bill(Billing *b) {
     if (sum_paid >= b->amount){
         b->paid = true;
         if(sum_paid > b->amount){
-            printf("Here is your change: %.2f\n", b->amount - sum_paid);
+            printf("Here is your change: %.2f\n", sum_paid-b->amount);
         }
     }
     else{
         printf("Entered amount of money is not enough, WE NEED MORE!\n");
         b->amount=b->amount-sum_paid;
         printf("Balance due: %.2f\n",b->amount);
+        b->paid=false;
     }
+    for (int i = 0; i < count_bill; i++) {
+        if (bills[i].patients.id == b->patients.id) {
+            bills[i] = *b;
+            break;
+        }
+    }
+
     return;
 }
 
@@ -262,8 +274,43 @@ void print_bill(Billing *b, Patient *p) {
     printf("Status: %s\n", b->paid ? "Paid" : "Not Paid");
 }
 
-int main(void) {
-    Menu();
-    regist(patients, 2);
 
+
+void generate_bill_rep(Patient patients[], int count_pat, Billing bills[]){
+    FILE *file=fopen("report.txt","w");
+    if (file==NULL){
+        printf("Error occured while opening file!\n");
+        return;
+    }
+    fprintf(file,"======Report======\n");
+    for (int i=0;i<count_pat;i++){
+        fprintf(file,"Patient ID: %d\n",patients[i].id);
+        fprintf(file,"Name: %s\n",patients[i].name);
+        fprintf(file,"Age: %d\n",patients[i].age);
+        fprintf(file,"Contact Number: %d\n",patients[i].cont);
+        fprintf(file,"Doctor: %s\n",patients[i].Doctor.name);
+    
+        fprintf(file,"Diseases: ");
+        if (patients[i].dis != NULL && patients[i].countdis > 0) {
+            for (int j = 0; j < patients[i].countdis; j++) {
+                fprintf(file, "%s ", patients[i].dis[j]);
+            }
+        } else {
+            fprintf(file, "No Diseases");
+        }
+    
+    fprintf(file,"\n");
+    for (int j=0;j<count_bill;j++){
+        if (bills[j].patients.id==patients[i].id){
+            fprintf(file,"Amount: %.2f\n",bills[j].amount);
+            fprintf(file,"Current Status: %s\n",bills[j].paid ? "Paid" : "Not Paid");
+        }
+    }
+    fprintf(file,"======================\n");
+}
+
+}
+
+int main() {
+    return 0;
 }
