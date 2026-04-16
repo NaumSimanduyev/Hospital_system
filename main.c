@@ -116,7 +116,7 @@ void update_doc() {
 }
 
 // Menu
-void Menu() {
+void Menu_doc() {
     int choice;
     do {
         printf("\n#=*= DOCTOR MANAGEMENT SYSTEM =*=#\n");
@@ -188,12 +188,60 @@ void regist(Patient patients[],int num){
     count_pat += num;
 } //accicdentally confused its place and closed incorrectly
 
+void update (Patient patients[],int id,int num){
+    for (int i=0;i<num;i++){
+        if (id==patients[i].id){
+            int choice;
+            
+            printf("\n");
+            printf("Enter what to change: \n1-name\n2-age\n3-contact number\n4-disease history\n5-doctor");
+            printf("\n");
+            scanf("%d",&choice);
+            getchar();//forgot getchar
+
+            switch(choice){
+                case 1:
+                    printf("Enter the new name: ");
+                    fgets(patients[i].name,sizeof(patients[i].name),stdin); //ERROR HANDLING
+                    patients[i].name[strlen(patients[i].name)-1]='\0';
+                    break;
+                case 2:
+                    printf("Enter the new age: ");
+                    scanf("%d",&patients[i].age);
+                    break;
+                case 3:
+                    printf("Enter the new contact number: ");
+                    scanf("%d",&patients[i].cont);
+                    break;
+                case 4:
+                    char tempdis[200];
+                    printf("Enter the disease that you want to add: ");
+                    fgets(tempdis,sizeof(tempdis),stdin);
+                    tempdis[strlen(tempdis)-1]='\0'; 
+                    patients[i].dis=realloc(patients[i].dis,(patients[i].countdis+1)*sizeof(char*));//forgot *
+                    patients[i].dis[patients[i].countdis]=malloc((strlen(tempdis)+1)*sizeof(char));//forgot i in countdis and +1 in strlen
+                
+                    strcpy(patients[i].dis[patients[i].countdis], tempdis);
+                    patients[i].countdis++;
+                    break;
+                case 5:
+                    printf("Enter the name of new doctor: ");
+                    fgets(patients[i].Doctor.name,sizeof(patients[i].Doctor.name),stdin);
+                    patients[i].Doctor.name[strlen(patients[i].Doctor.name)-1]='\0';
+
+                    // later to check if the doctor exists or not
+
+            }
+        }
+}
+}
+
 void retrieve(Patient patients[],int id,int num){
     for (int i=0;i<num;i++){
         if(patients[i].id==id){
-            printf("Patient's name :%s\n",patients[i].name);
-            printf("Patient's age :%d\n",patients[i].age);
-            printf("Patient's contact number :%d\n",patients[i].cont);
+            printf("Patient's name: %s\n",patients[i].name);
+            printf("Patient's age: %d\n",patients[i].age);
+            printf("Patient's contact number: %d\n",patients[i].cont);
             printf("Patient's disease history: ");
             for (int j=0;j<patients[i].countdis;j++){
                 printf("%s ",patients[i].dis[j]);
@@ -203,6 +251,55 @@ void retrieve(Patient patients[],int id,int num){
         }
     }
 }
+
+void Menu_patient(){
+    int choice;
+    int num;
+    int size=2;
+    int id;
+    Patient *patients=malloc(size*sizeof(Patient));
+    do{
+        printf("\n#=*= PATIENT MANAGEMENT =*=#\n");
+        printf("1. Register Patients\n");
+        printf("2. Update Patient\n");
+        printf("3. View Patient\n");
+        printf("4. Exit\n");
+        printf("Enter choice: ");
+        if (scanf("%d", &choice) != 1) {
+            while(getchar() != '\n'); 
+            printf("%s", "Enter only 1, 2, 3, 4 or 5 !");
+            continue;
+        }
+        getchar();
+        switch(choice){
+            case 1:
+                printf("Enter the number of people that you want to register: ");
+                scanf("%d",&num);
+                getchar();
+                if(num>size){
+                    patients=realloc(patients,num*sizeof(Patient));
+                }
+                regist(patients,num);
+                break;
+            case 2:
+                printf("Enter id: ");
+                scanf("%d",&id);
+                update(patients,id,num);
+                break;
+            case 3:
+                printf("Enter id: ");
+                scanf("%d",&id);
+                retrieve(patients,id,num);
+                break;
+            case 4:
+                printf("Exiting... \n");
+                break;
+            default:
+                printf("Invalid choice!\n");
+        }
+    } while(choice!=4);
+}
+
 
 typedef struct {
     Patient patients;
@@ -261,8 +358,35 @@ void print_bill(Billing *b, Patient *p) {
     printf("Status: %s\n", b->paid ? "Paid" : "Not Paid");
 }
 
-int main(void) {
-    Menu();
-    regist(patients, 2);
+int main(void){
+    int choice;
+    do{
+        printf("\n#=*= HOSPITAL MANAGEMENT SYSTEM =*=#\n");
+        printf("1. Doctor Management\n");
+        printf("2. Patient Management\n");
+        printf("3. Billing\n");
+        printf("4. Exit\n");
+        printf("Enter your choice: ");
+        if (scanf("%d", &choice) != 1) {
+            while(getchar() != '\n'); 
+            printf("%s", "Enter only 1, 2, 3, 4 or 5 !");
+            continue;
+        }
+        getchar();
+        switch(choice){
+            case 1:
+                Menu_doc();
+                break;
+            case 2:
+                Menu_patient();
+                break;
+            case 3:
+                Menu_billing();
+                break;
 
+            default:
+                printf("Just press 1 to 5!\n");
+        }
+        
+    } while(choice != 3);
 }
