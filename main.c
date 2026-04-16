@@ -267,7 +267,7 @@ void Menu_patient(){
         printf("Enter choice: ");
         if (scanf("%d", &choice) != 1) {
             while(getchar() != '\n'); 
-            printf("%s", "Enter only 1, 2, 3, 4 or 5 !");
+            printf("%s", "Enter only 1, 2, 3 or 4 !");
             continue;
         }
         getchar();
@@ -295,7 +295,7 @@ void Menu_patient(){
                 printf("Exiting... \n");
                 break;
             default:
-                printf("Invalid choice!\n");
+                printf("Just press 1 to 4!\n");
         }
     } while(choice!=4);
 }
@@ -364,12 +364,14 @@ int main(void){
         printf("\n#=*= HOSPITAL MANAGEMENT SYSTEM =*=#\n");
         printf("1. Doctor Management\n");
         printf("2. Patient Management\n");
-        printf("3. Billing\n");
-        printf("4. Exit\n");
+        printf("3. Appointment Management\n");
+        printf("4. Billing\n");
+        printf("5. Reporting\n");
+        printf("6. Exit\n");
         printf("Enter your choice: ");
         if (scanf("%d", &choice) != 1) {
             while(getchar() != '\n'); 
-            printf("%s", "Enter only 1, 2, 3, 4 or 5 !");
+            printf("%s", "Enter only 1, 2, 3, 4, 5 or 6 !");
             continue;
         }
         getchar();
@@ -381,12 +383,19 @@ int main(void){
                 Menu_patient();
                 break;
             case 3:
-                Menu_billing();
+                Menu_apointment();
                 break;
-
+            case 4:
+                Menu_billing();
+            case 5:
+                Menu_reporting();
+            case 6:
+                printf("Exiting... Thanks for your work! \n");
+                break;
             default:
-                printf("Just press 1 to 5!\n");
+                printf("Just press 1 to 6!\n");
         }
         
-    } while(choice != 3);
+    } while(choice != 6);
+}
 }
