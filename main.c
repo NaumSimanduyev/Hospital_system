@@ -163,30 +163,103 @@ int count_pat = 0;
 
 /*Write id as a global variable*/
 void regist(Patient patients[],int num){
-    for(int i=count_pat;i<num+count_pat;i++){
+    printf("----------PATIENT REGISTRATION-----------\n\n");
+    for(int i=0;i<num;i++){
         patients[i].dis = NULL;
         patients[i].countdis = 0;//forget to write them (garbage value )
-        printf("Enter the name of patient: ");
-        fgets(patients[i].name,sizeof(patients[i].name),stdin);
-        patients[i].name[strlen(patients[i].name)-1]='\0';
+        printf("PATIENT number %d\n\n",i+1);
+        bool continue_pat=true;
+        bool continue_doc=true;
+        while(continue_pat){
+            bool ischarpat=true;
+            printf("Enter the name of patient: ");
+            fgets(patients[i].name,sizeof(patients[i].name),stdin);
+            patients[i].name[strlen(patients[i].name)-1]='\0';
+            if (strlen(patients[i].name) == 0) {
+                printf("Name cannot be empty!\n");
+                continue;
+            }
+            for(int k=0;k<strlen(patients[i].name);k++){
+                if (isdigit(patients[i].name[k])){
+                    printf("Name can not contain digit!\n");
+                    ischarpat=false;
+                    break;
+                  
+            }
+
+        }
+        if(ischarpat){
+                continue_pat=false;
+            }
+        }
+        
+        
+        while (true) {
+            printf("Enter the age of patient: ");
+            if(scanf("%d",&patients[i].age)==1){
+                if(getchar()!='\n'){
+                    while (getchar()!='\n');
+                }
+                else{
+                    break;
+                }
+            } 
+            else{
+                printf("Incorrect input! Try again.\n");
+                while(getchar()!='\n');
+        }
+    }
+        
+
+       
+        while(true){
+            printf("Enter contact number: ");
+            
+            if(scanf("%d",&patients[i].cont)==1){
+                if(getchar()!='\n'){
+                    while (getchar()!='\n');
+                }
+                else{
+                    break;
+                }
+            } 
+            else{
+                printf("Incorrect input! Try again.\n");
+                while(getchar()!='\n');
+        }
+    }
 
         
-        printf("Enter the age of patient: ");
-        scanf("%d",&patients[i].age);
+        while(continue_doc){
+            bool ischardoc=true;
+            printf("Enter the doctor's name of patient: ");
+            fgets(patients[i].Doctor.name,sizeof(patients[i].Doctor.name),stdin);
+            patients[i].Doctor.name[strlen(patients[i].Doctor.name)-1]='\0';
+            if (strlen(patients[i].Doctor.name) == 0) {
+                printf("Name cannot be empty!\n");
+                continue;
+            }
+            for(int k=0;k<strlen(patients[i].Doctor.name);k++){
+                if (isdigit(patients[i].Doctor.name[k])){
+                    printf("Name can not contain digit!\n");
+                    ischardoc=false;
+                    break;
+                  
+            }
 
-        printf("Enter the contact number: ");
-        scanf("%d",&patients[i].cont);
-
-        
-        
-        getchar();
-        printf("Enter the doctor's name of patient: ");
-        fgets(patients[i].Doctor.name,sizeof(patients[i].Doctor.name),stdin);
-        patients[i].Doctor.name[strlen(patients[i].Doctor.name)-1]='\0';
+        }
+        if(ischardoc){
+                continue_doc=false;
+            }
+        }
         patients[i].id=i+1;
+        printf("\n");
+
     }
     count_pat += num;
 } //accicdentally confused its place and closed incorrectly
+    
+
 void update (Patient patients[],int id,int num){
     for (int i=0;i<num;i++){
         if (id==patients[i].id){
