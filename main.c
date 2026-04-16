@@ -187,7 +187,120 @@ void regist(Patient patients[],int num){
     }
     count_pat += num;
 } //accicdentally confused its place and closed incorrectly
+void update (Patient patients[],int id,int num){
+    for (int i=0;i<num;i++){
+        if (id==patients[i].id){
+            int choice;
+            
+            printf("\n1-name\n2-age\n3-contact number\n4-disease history\n5-doctor\nEnter what to change: ");
+            scanf("%d",&choice);
+            getchar();//forgot getchar
 
+            switch(choice){
+                case 1:
+                    bool continue_pat=true;
+                    while(continue_pat){
+                        bool ischarpat=true;
+                        printf("Enter the new name of patient: ");
+                        fgets(patients[i].name,sizeof(patients[i].name),stdin);
+                        patients[i].name[strlen(patients[i].name)-1]='\0';
+                        if (strlen(patients[i].name) == 0) {
+                            printf("Name cannot be empty!\n");
+                            continue;
+                        }
+                        for(int k=0;k<strlen(patients[i].name);k++){
+                            if (isdigit(patients[i].name[k])){
+                                printf("Name can not contain digit!\n");
+                                ischarpat=false;
+                                break;
+                            
+                        }
+
+                    }
+                    if(ischarpat){
+                            continue_pat=false;
+                        }
+                    }
+                    break;
+                case 2:
+                    while (true) {
+                    printf("Enter the new age of patient: ");
+                    if(scanf("%d",&patients[i].age)==1){
+                        if(getchar()!='\n'){
+                            while (getchar()!='\n');
+                        }
+                        else{
+                            break;
+                        }
+                    } 
+                    else{
+                        printf("Incorrect input! Try again.\n");
+                        while(getchar()!='\n');
+                }
+            }
+                    
+                    break;
+                case 3:
+                    while(true){
+                    printf("Enter new contact number: ");
+                    
+                    if(scanf("%d",&patients[i].cont)==1){
+                        if(getchar()!='\n'){
+                            while (getchar()!='\n');
+                        }
+                        else{
+                            break;
+                        }
+                    } 
+                    else{
+                        printf("Incorrect input! Try again.\n");
+                        while(getchar()!='\n');
+                }
+            }
+                    break;
+                case 4:
+                    char tempdis[200];
+                    printf("Enter the disease that you want to add: ");
+                    fgets(tempdis,sizeof(tempdis),stdin);
+                    patients[i].dis=realloc(patients[i].dis,(patients[i].countdis+1)*sizeof(char*));//forgot *
+                    patients[i].dis[patients[i].countdis]=malloc((strlen(tempdis)+1)*sizeof(char));//forgot i in countdis and +1 in strlen
+                
+                    strcpy(patients[i].dis[patients[i].countdis], tempdis);
+                    patients[i].countdis++;
+                    break;
+                case 5:
+                    bool continue_doc=true;
+                    while(continue_doc){
+                    bool ischardoc=true;
+                    printf("Enter the new doctor's name of patient: ");
+                    fgets(patients[i].Doctor.name,sizeof(patients[i].Doctor.name),stdin);
+                    patients[i].Doctor.name[strlen(patients[i].Doctor.name)-1]='\0';
+                    if (strlen(patients[i].Doctor.name) == 0) {
+                        printf("Name cannot be empty!\n");
+                        continue;
+                    }
+                    for(int k=0;k<strlen(patients[i].Doctor.name);k++){
+                        if (isdigit(patients[i].Doctor.name[k])){
+                            printf("Name can not contain digit!\n");
+                            ischardoc=false;
+                            break;
+                        
+                    }
+
+                }
+                if(ischardoc){
+                        continue_doc=false;
+                    }
+                }
+                            // later to check if the doctor exists or not
+
+                    }
+                }
+        else{
+            printf("ID is not found");
+        }
+}
+}
 void retrieve(Patient patients[],int id,int num){
     for (int i=0;i<num;i++){
         if(patients[i].id==id){
