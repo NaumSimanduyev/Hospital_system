@@ -28,7 +28,7 @@ typedef struct{
 
 }Patient;
 
-Patient patients[5] = {0}; //*
+Patient *patients=NULL;
 int count_pat = 0;
 
 typedef struct {
@@ -91,12 +91,12 @@ void display_docs() {
 // Done
 void view_appointments() {
     char *appointment;
-    printf("ID WD Mnth Day  Time   Year Doctor\n");
-    printf("-----------------------------------\n");
+    printf("ID WD Mnth Day  Time   Year Spec              Doctor\n");
+    printf("-------------------------------------------------------------------------\n");
     for (int i = 0; i < count_app; i++) {
         appointment = asctime(&(appointments[i].time));
         appointment[24] = '\0';
-        printf("%d  %s %s\n", appointments[i].appointment_id,appointment, appointments[i].doctor.name);
+        printf("%d  %s %s      %s\n", appointments[i].appointment_id,appointment, appointments[i].doctor.spec, appointments[i].doctor.name);
     }
 }
 
@@ -120,6 +120,7 @@ void book_appointment() {
     int id;
     int target_ind;
     int find = 0;
+    char buffer[50];
     int year, month, day, hour, minute;
     time_t t = time(NULL);
     struct tm *now = localtime(&t);
@@ -139,36 +140,47 @@ void book_appointment() {
         printf("Enter a valid id!\n");
         return;
     }
-    printf("Enter the date in format yy/mm/dd hh(9:00-17:00): ");
-    scanf("%d/", &year);
-    if (!(now->tm_year <= year-1900)) {
-        printf("Enter a proper date");
-        return;
-    }
-    scanf("%d/", &month);
-    if ((now->tm_mon > month-1) && now->tm_year == year) {
-        printf("Enter a proper date");
-        return;
-    }
-    scanf("%d ", &day);
-    if (!((now->tm_mon == month-1 && now->tm_mday < day) || (now->tm_mon < month-1)) && now->tm_year == year) {
-        printf("Enter a proper date");
-        return;
-    }
-    if (!(1 <= month && month <= 12 && 1 <= day && day <= 30)) {
-        if (!(day == month_days[month-1] + 30)) {
-        printf("Enter a proper date");
-        return;
+    while (true) {
+        printf("Enter the date in format yy/mm/dd HH:MM (Worktime of doctors 9:00-17:00): ");
+        if (fgets(buffer, 50, stdin) == NULL) {
+            printf("Memory error occurred!");
+            return;
         }
-    }
-    if (month == 2 && !(1 <= day && day <= 28)) {
-        printf("Enter a proper date");
-        return;
-    }
-    scanf("%d", &hour);
-    getchar();
-    if (!(9 <= hour <= 17)) {
-        printf("Enter a proper date");
+        if (sscanf(buffer, "%d/%d/%d %d:%d", &year, &month, &day, &hour, &minute) != 5) {
+            printf("Invalid format of date\n");
+            continue;
+        }
+        if (!(now->tm_year <= year-1900)) {
+            printf("Enter a proper date\n");
+            continue;
+        }
+        if ((now->tm_mon > month-1) && now->tm_year == year) {
+            printf("Enter a proper date\n");
+            continue;
+        }
+        if (!((now->tm_mon == month-1 && now->tm_mday < day) || (now->tm_mon < month-1)) && now->tm_year == year) {
+            printf("Enter a proper date\n");
+            continue;
+        }
+        if (!(1 <= month && month <= 12 && 1 <= day && day <= 30)) {
+            if (!(day == month_days[month-1] + 30)) {
+            printf("Enter a proper date\n");
+            continue;
+            }
+        }
+        if (month == 2 && !(1 <= day && day <= 28)) {
+            printf("Enter a proper date\n");
+            continue;
+        }
+        if (!(9 <= hour && hour <= 17)) {
+            printf("You can only book an appointment within 9:00-17:00 time interval\n");
+            continue;
+        }
+        if (minute < 0 || minute >= 60) {
+            printf("Enter a proper date\n");
+            continue;
+        }
+        break;
     }
     struct tm app_time = {0};
     app_time.tm_year = year - 1900;
@@ -180,7 +192,7 @@ void book_appointment() {
     if (check_availability(app_time)) {
         Appointment *temp = realloc(appointments, sizeof(Appointment)*(count_app+1));
         if (!temp) {
-            printf("Memory error occurred");
+            printf("Memory error occurred\n");
             return;
         }
         appointments = temp;
@@ -190,7 +202,7 @@ void book_appointment() {
         count_app++;
     }
     else {
-        printf("This time is already booked, please choose another date.");
+        printf("This time is already booked, please choose another date.\n");
         return;
     }
 }
@@ -201,7 +213,7 @@ void cancel_appointment() {
     int target_ind;
     Appointment *temp = NULL;
     view_appointments();
-    printf("Enter an appointment id to delete: ");
+    printf("Enter an appointment id to cancel: ");
     scanf("%d", &id);
     for (int i = 0; i <count_app; i++) {
         if (appointments[i].appointment_id == id) {
@@ -338,29 +350,230 @@ void Menu() {
     } while (choice != 5);
 }
 
-/*Write id as a global variable*/
-void regist(Patient patients[],int num){
+// Done
+void regist(int num){
+    printf("----------PATIENTS REGISTRATION-----------\n\n");
+    //write int instead of patient
+    Patient *temp = realloc(patients,(count_pat+num)*sizeof(Patient));
+    if (!temp) {
+        printf("Memory error occurred\n");
+        return;
+    }
+    patients = temp;
+
     for(int i=count_pat;i<num+count_pat;i++){
         patients[i].dis = NULL;
-        patients[i].countdis = 0;//forget to write them (garbage value )
-        printf("Enter the name of patient: ");
-        fgets(patients[i].name,sizeof(patients[i].name),stdin);
-        patients[i].name[strlen(patients[i].name)-1]='\0';
+        patients[i].countdis = 0; //forget to write them (garbage value )
+        patients[i].id = i + 1;
+        printf("PATIENT number %d\n\n",i+1);
+        bool continue_pat=true;
+        bool continue_doc=true;
+        while(continue_pat){
+            bool ischarpat=true;
+            printf("Enter the name of patient: ");
+            fgets(patients[i].name,sizeof(patients[i].name),stdin);
+            patients[i].name[strlen(patients[i].name)-1]='\0';
+            if (strlen(patients[i].name) == 0) {
+                printf("Name cannot be empty!\n");
+                continue;
+            }
+            for(int k=0;k<strlen(patients[i].name);k++){
+                if(!((patients[i].name[k]>='A' && patients[i].name[k]<='Z')||(patients[i].name[k]>='a' && patients[i].name[k]<='z'))){
+                    printf("Name can only contain letters!");
+                    ischarpat=false;
+                    break;
+                }
+                  
+            }
+            if(ischarpat){
+                continue_pat=false;
+            }
 
-        printf("Enter the age of patient: ");
-        scanf("%d",&patients[i].age);
-
-        printf("Enter the contact number: ");
-        scanf("%d",&patients[i].cont);
+        }
         
-        getchar();
-        printf("Enter the doctor's name of patient: ");
-        fgets(patients[i].Doctor.name,sizeof(patients[i].Doctor.name),stdin);
-        patients[i].Doctor.name[strlen(patients[i].Doctor.name)-1]='\0';
-        patients[i].id=i+1;
+        while (true) {
+            printf("Enter the age of patient: ");
+            if(scanf("%d",&patients[i].age)==1){
+                if(getchar()!='\n'){
+                    while (getchar()!='\n');
+                }
+                else{
+                    break;
+                }
+            } 
+            else{
+                printf("Incorrect input! Try again.\n");
+                while(getchar()!='\n');
+        }
     }
-    count_pat += num;
-} //accidentally confused its place and closed incorrectly
+        
+        while(true){
+            printf("Enter contact number: ");
+            
+            if(scanf("%d",&patients[i].cont)==1){
+                if(getchar()!='\n'){
+                    while (getchar()!='\n');
+                }
+                else{
+                    break;
+                }
+            } 
+            else{
+                printf("Incorrect input! Try again.\n");
+                while(getchar()!='\n');
+        }
+    }
+
+        while(continue_doc){
+            bool ischardoc=true;
+            int doc_id;
+            int t=0;
+            display_docs();
+            printf("Enter the doctor's id: ");
+            scanf ("%d",&doc_id);
+            getchar();
+            for(int k=0;k<count_doc;k++){
+                if(doc_id==doctors[k].id){
+                    patients[i].Doctor=doctors[k];
+                    t=1;
+                }
+            }
+            if(!t){
+                printf("id is not found\n");
+            }
+            else {
+                continue_doc = false;           
+            }
+}   
+    }
+     count_pat+=num;
+     printf("Patient(s) registered successfully!\n");
+}
+// Done
+void update (int id){
+    while (true){
+        int i=0;
+        for (i=0;i<count_pat;i++){
+            if (id==patients[i].id){
+                int choice;
+                
+                printf("\n1-name\n2-age\n3-contact number\n4-disease history\n5-doctor\nEnter what to change: ");
+                scanf("%d",&choice);
+                getchar();//forgot getchar
+
+                switch(choice){
+                    case 1: 
+                        bool continue_pat=true;
+                        while(continue_pat){
+                            bool ischarpat=true;
+                            printf("Enter the new name of patient: ");
+                            fgets(patients[i].name,sizeof(patients[i].name),stdin);
+                            patients[i].name[strlen(patients[i].name)-1]='\0';
+                            if (strlen(patients[i].name) == 0) {
+                                printf("Name cannot be empty!\n");
+                                continue;
+                            }
+                            for(int k=0;k<strlen(patients[i].name);k++){
+                                if(!((patients[i].name[k]>='A' && patients[i].name[k]<='Z')||(patients[i].name[k]>='a' && patients[i].name[k]<='z'))){
+                                    printf("Name can only contain letters!");
+                                    ischarpat=false;
+                                    break;
+                                }
+                            }                        
+                            if (ischarpat) continue_pat = false;
+                        }                            
+                        break;
+
+                    case 2:
+                        while (true) {
+                        printf("Enter the new age of patient: ");
+                        if(scanf("%d",&patients[i].age)==1){
+                            if(getchar()!='\n'){
+                                while (getchar()!='\n');
+                            }
+                            else{
+                                break;
+                            }
+                        } 
+                        else{
+                            printf("Incorrect input! Try again.\n");
+                            while(getchar()!='\n');
+                    }
+                }
+                        
+                        break;
+                    case 3:
+                        while(true){
+                        printf("Enter new contact number: ");
+                        
+                        if(scanf("%d",&patients[i].cont)==1){
+                            if(getchar()!='\n'){
+                                while (getchar()!='\n');
+                            }
+                            else{
+                                break;
+                            }
+                        } 
+                        else{
+                            printf("Incorrect input! Try again.\n");
+                            while(getchar()!='\n');
+                    }
+                    
+                }
+                break;
+                        
+                    case 4:
+                        char tempdis[200];
+                        printf("Enter the disease that you want to add: ");
+                        fgets(tempdis,sizeof(tempdis),stdin);
+                        tempdis[strlen(tempdis)-1] = '\0';
+                        patients[i].dis=realloc(patients[i].dis,(patients[i].countdis+1)*sizeof(char*));//forgot *
+                        patients[i].dis[patients[i].countdis]=malloc((strlen(tempdis)+1)*sizeof(char));//forgot i in countdis and +1 in strlen
+                        if (patients[i].dis[patients[i].countdis]==NULL) {
+                            printf("Memory allocation error\n");
+                            return;
+                        }
+                        strcpy(patients[i].dis[patients[i].countdis], tempdis);
+                        patients[i].countdis++;
+                        
+                        break;
+                     case 5: {
+                        bool continue_doc=true;
+                        while(continue_doc){
+                            int doc_id;
+                            int t=0;
+                            printf("Enter the doctor's id: ");
+                            scanf("%d",&doc_id);
+                            getchar();
+                            for(int k=0;k<count_doc;k++){
+                                if(doc_id==doctors[k].id){
+                                    patients[i].Doctor=doctors[k];
+                                    t=1;
+                                }
+                            }
+                            if(!t){
+                                printf("id is not found, try again: ");
+                            }
+                            else{
+                                continue_doc=false;
+                            }
+                        }                    
+                        break;
+                    }                        
+                }                            
+                break;                      
+            }                                
+        }                                    
+        if(i == count_pat){
+            printf("ID not found! Try again: ");
+            scanf("%d", &id);
+            getchar();
+        }
+        else {
+            break;                           
+        }
+    }                                       
+}   
 
 void retrieve(Patient patients[],int id,int num){
     for (int i=0;i<num;i++){
@@ -377,6 +590,47 @@ void retrieve(Patient patients[],int id,int num){
         }
     }
 }
+
+// Done
+void retrieve(int id){
+    int found = 0;
+
+    printf("\n%-5s %-20s %-5s %-15s %-20s %-20s\n", 
+           "ID", "Name", "Age", "Contact", "Doctor", "Disease");
+    printf("-----------------------------------------------------------------------------------------------\n");
+
+    for (int i=0; i<count_pat; i++){
+        if (patients[i].id == id){
+            found=1;
+            printf("%-5d %-20s %-5d %-15d %-20s", patients[i].id,patients[i].name,patients[i].age,patients[i].cont,patients[i].Doctor.name);      
+
+            
+            for(int j=0;j<patients[i].countdis;j++){
+                printf("%-20s ",patients[i].dis[j]);
+            }
+            printf("\n");
+        }
+    }
+
+    if (!found){
+        printf("Enter the right id\n");
+    }
+}
+
+// Done
+void retrieve_all(){
+    printf("\n%-5s %-20s %-5s %-15s %-20s %-20s\n", 
+           "ID", "Name", "Age", "Contact", "Doctor", "Disease");
+    printf("-----------------------------------------------------------------------------------------------\n");
+    for(int i=0;i<count_pat;i++){
+        printf("%-5d %-20s %-5d %-15d %-20s", patients[i].id,patients[i].name,patients[i].age,patients[i].cont,patients[i].Doctor.name);      
+            for(int j=0;j<patients[i].countdis;j++){
+                printf("%-20s ",patients[i].dis[j]);
+            }
+            printf("\n");
+    }
+}
+
 
 void generate_bill(Billing *b, Patient *p,int bill_id[],Service services[],int length_of_bill_id) {
     b->patients.id = p->id; // Possible to change name of some vars
@@ -500,10 +754,20 @@ void save_id(int last_id){
 }
 
 int main(void) {
+    int num;
+    int id;
+
+    Menu();
+    printf("Enter the number of people that you want to register: ");
+    scanf("%d",&num);
+    getchar();
+    regist(num);
+    update(1);
+    retrieve_all();
 
     // int exit = 0;
-    // Menu();
-    // regist(patients, 1);
+    
+    // regist(1);
     // while (exit != 1) {
     // book_appointment();
     // view_appointments();
