@@ -89,6 +89,46 @@ void display_docs() {
 }
 
 // Done
+void retrieve(int id){
+    int found = 0;
+
+    printf("\n%-5s %-20s %-5s %-15s %-20s %-20s\n", 
+           "ID", "Name", "Age", "Contact", "Doctor", "Disease");
+    printf("-----------------------------------------------------------------------------------------------\n");
+
+    for (int i=0; i<count_pat; i++){
+        if (patients[i].id == id){
+            found=1;
+            printf("%-5d %-20s %-5d %-15d %-20s", patients[i].id,patients[i].name,patients[i].age,patients[i].cont,patients[i].Doctor.name);      
+
+            
+            for(int j=0;j<patients[i].countdis;j++){
+                printf("%-20s ",patients[i].dis[j]);
+            }
+            printf("\n");
+        }
+    }
+
+    if (!found){
+        printf("Enter the right id\n");
+    }
+}
+
+// Done
+void retrieve_all(){
+    printf("\n%-5s %-20s %-5s %-15s %-20s %-20s\n", 
+           "ID", "Name", "Age", "Contact", "Doctor", "Disease");
+    printf("-----------------------------------------------------------------------------------------------\n");
+    for(int i=0;i<count_pat;i++){
+        printf("%-5d %-20s %-5d %-15d %-20s", patients[i].id,patients[i].name,patients[i].age,patients[i].cont,patients[i].Doctor.name);      
+            for(int j=0;j<patients[i].countdis;j++){
+                printf("%-20s ",patients[i].dis[j]);
+            }
+            printf("\n");
+    }
+}
+
+// Done
 void view_appointments() {
     char *appointment;
     printf("ID WD Mnth Day  Time   Year Spec              Doctor\n");
@@ -115,30 +155,70 @@ int check_availability(struct tm app_time) {
     return 0;
 }
 
+// Done
+int is_leap_year(int year) {
+    if ((year % 400 == 0) || (year % 4 == 0 && year % 100 != 0)) {
+        return 1;
+    } 
+    else {
+        return 0;
+    }
+}
+
 //Done
 void book_appointment() {
-    int id;
-    int target_ind;
-    int find = 0;
+    int id_doc;
+    int id_pat;
+    int target_ind_doc;
+    int target_int_pat;
+    int find_doc = 0;
+    int find_pat = 0;
     char buffer[50];
     int year, month, day, hour, minute;
     time_t t = time(NULL);
     struct tm *now = localtime(&t);
     int month_days[12] = {1,-2,1,0,1,0,1,1,0,1,0,1};
-    display_docs();
-    printf("Enter a doctor's id: ");
-    scanf("%d", &id);
-    getchar();
-    for (int i = 0; i < count_doc; i++) {
-        if (doctors[i].id == id) {
-            target_ind = i;
-            find = 1;
-            break;
+    while (!find_doc) {
+        display_docs();
+        printf("Enter a doctor's id: ");
+        scanf("%d", &id_doc);
+        if (getchar() != '\n') {
+            printf("Enter a valid doctor's id!\n");
+            while (getchar() != '\n') {}
+            continue;
+        }
+        for (int i = 0; i < count_doc; i++) {
+            if (doctors[i].id == id_doc) {
+                target_ind_doc = i;
+                find_doc = 1;
+                break;
+            }
+        }
+        if (!find_doc) {
+            printf("Enter a valid doctor's id!\n");
+            continue;
         }
     }
-    if (!find) {
-        printf("Enter a valid id!\n");
-        return;
+    while (!find_pat) {
+        retrieve_all();
+        printf("Enter a patient's id: ");
+        scanf("%d", &id_pat);
+        if (getchar() != '\n') {
+            printf("Enter a valid patient's id!\n");
+            while (getchar() != '\n') {}
+            continue;
+        }
+        for (int j = 0; j < count_pat; j++) {
+            if (patients[j].id == id_pat) {
+                target_int_pat = j;
+                find_pat = 1;
+                break;
+            }
+        }
+        if (!find_pat) {
+            printf("Enter a valid patient's id: ");
+            continue;
+        }
     }
     while (true) {
         printf("Enter the date in format yy/mm/dd HH:MM (Worktime of doctors 9:00-17:00): ");
@@ -169,8 +249,10 @@ void book_appointment() {
             }
         }
         if (month == 2 && !(1 <= day && day <= 28)) {
-            printf("Enter a proper date\n");
-            continue;
+            if (!(is_leap_year(year) && day == 29)) {
+                printf("Enter a proper date\n");
+                continue;
+            }
         }
         if (!(9 <= hour && hour <= 17)) {
             printf("You can only book an appointment within 9:00-17:00 time interval\n");
@@ -197,7 +279,8 @@ void book_appointment() {
         }
         appointments = temp;
         appointments[count_app].time = app_time;
-        appointments[count_app].doctor = doctors[target_ind];
+        appointments[count_app].doctor = doctors[target_ind_doc];
+        appointments[count_app].patient = patients[target_int_pat];
         appointments[count_app].appointment_id = count_app + 1;
         count_app++;
     }
@@ -378,7 +461,7 @@ void regist(int num){
                 continue;
             }
             for(int k=0;k<strlen(patients[i].name);k++){
-                if(!((patients[i].name[k]>='A' && patients[i].name[k]<='Z')||(patients[i].name[k]>='a' && patients[i].name[k]<='z'))){
+                if(!((patients[i].name[k]>='A' && patients[i].name[k]<='Z')||(patients[i].name[k]>='a' && patients[i].name[k]<='z')||(patients[i].name[k] == ' '))){
                     printf("Name can only contain letters!");
                     ischarpat=false;
                     break;
@@ -474,7 +557,7 @@ void update (int id){
                                 continue;
                             }
                             for(int k=0;k<strlen(patients[i].name);k++){
-                                if(!((patients[i].name[k]>='A' && patients[i].name[k]<='Z')||(patients[i].name[k]>='a' && patients[i].name[k]<='z'))){
+                                if(!((patients[i].name[k]>='A' && patients[i].name[k]<='Z')||(patients[i].name[k]>='a' && patients[i].name[k]<='z')||(patients[i].name[k] == ' '))){
                                     printf("Name can only contain letters!");
                                     ischarpat=false;
                                     break;
@@ -574,63 +657,6 @@ void update (int id){
         }
     }                                       
 }   
-
-void retrieve(Patient patients[],int id,int num){
-    for (int i=0;i<num;i++){
-        if(patients[i].id==id){
-            printf("Patient's name :%s\n",patients[i].name);
-            printf("Patient's age :%d\n",patients[i].age);
-            printf("Patient's contact number :%d\n",patients[i].cont);
-            printf("Patient's disease history: ");
-            for (int j=0;j<patients[i].countdis;j++){
-                printf("%s ",patients[i].dis[j]);
-            }
-            printf("\n");
-            printf("Patient's doctor: %s\n",patients[i].Doctor.name);
-        }
-    }
-}
-
-// Done
-void retrieve(int id){
-    int found = 0;
-
-    printf("\n%-5s %-20s %-5s %-15s %-20s %-20s\n", 
-           "ID", "Name", "Age", "Contact", "Doctor", "Disease");
-    printf("-----------------------------------------------------------------------------------------------\n");
-
-    for (int i=0; i<count_pat; i++){
-        if (patients[i].id == id){
-            found=1;
-            printf("%-5d %-20s %-5d %-15d %-20s", patients[i].id,patients[i].name,patients[i].age,patients[i].cont,patients[i].Doctor.name);      
-
-            
-            for(int j=0;j<patients[i].countdis;j++){
-                printf("%-20s ",patients[i].dis[j]);
-            }
-            printf("\n");
-        }
-    }
-
-    if (!found){
-        printf("Enter the right id\n");
-    }
-}
-
-// Done
-void retrieve_all(){
-    printf("\n%-5s %-20s %-5s %-15s %-20s %-20s\n", 
-           "ID", "Name", "Age", "Contact", "Doctor", "Disease");
-    printf("-----------------------------------------------------------------------------------------------\n");
-    for(int i=0;i<count_pat;i++){
-        printf("%-5d %-20s %-5d %-15d %-20s", patients[i].id,patients[i].name,patients[i].age,patients[i].cont,patients[i].Doctor.name);      
-            for(int j=0;j<patients[i].countdis;j++){
-                printf("%-20s ",patients[i].dis[j]);
-            }
-            printf("\n");
-    }
-}
-
 
 void generate_bill(Billing *b, Patient *p,int bill_id[],Service services[],int length_of_bill_id) {
     b->patients.id = p->id; // Possible to change name of some vars
@@ -754,26 +780,17 @@ void save_id(int last_id){
 }
 
 int main(void) {
-    int num;
-    int id;
-
     Menu();
-    printf("Enter the number of people that you want to register: ");
-    scanf("%d",&num);
-    getchar();
-    regist(num);
-    update(1);
-    retrieve_all();
+    regist(1);
 
-    // int exit = 0;
-    
-    // regist(1);
-    // while (exit != 1) {
-    // book_appointment();
-    // view_appointments();
-    // printf("Do you want to exit?: ");
-    // scanf("%d", &exit);
-    // }
-    // cancel_appointment();
-    // view_appointments();
+
+    int exit = 0;
+    while (exit != 1) {
+    book_appointment();
+    view_appointments();
+    printf("Do you want to exit?: ");
+    scanf("%d", &exit);
+    }
+    cancel_appointment();
+    view_appointments();
 }
