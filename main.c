@@ -4,7 +4,6 @@
 #include <stdbool.h>
 #include <time.h>
 #include <ctype.h>
-#define Max_Docs 100 //Numbers for maximum doctors
 
 // Data Structure part
 typedef struct {
@@ -47,32 +46,104 @@ typedef struct {
     bool paid; 
 } Billing;
 
-int count_bill=0;
-Billing bills[100];// potom pomenyat na rashireniye po x2
+Billing *bills_data = NULL;
+int count_bills = 0;
 
 typedef struct {
     int id_of_procedure;
     char name[100];
     int price;
-}Service;
+} Service;
 
-Service services[] = {
-    {1, "General Consultation", 20},
-    {2, "Specialist Consultation", 40},
-    {3, "Blood Test", 15},
-    {4, "Urine Test", 10},
-    {5, "X-Ray", 30},
-    {6, "Ultrasound (USM)", 35},
-    {7, "MRI Scan", 120},
-    {8, "CT Scan", 100},
-    {9, "ECG", 25},
-    {10, "Vaccination", 18},
-    {11, "Minor Surgery", 150},
-    {12, "Dental Cleaning", 50},
-    {13, "Tooth Extraction", 70},
-    {14, "Physiotherapy Session", 30},
-    {15, "Emergency Service", 60}
-};
+Service *services=NULL;
+int count_serv = 0;
+
+void init_services(Service *s) {
+    count_serv=count_serv+15;
+    Service *temp = realloc(services, (count_serv) * sizeof(Service));
+    if (!temp) {
+        printf("Memory error!\n");
+        return;
+    }
+    services = temp;
+
+    services[0]  = (Service){1, "General Consultation", 20};
+    services[1]  = (Service){2, "Specialist Consultation", 40};
+    services[2]  = (Service){3, "Blood Test", 15};
+    services[3]  = (Service){4, "Urine Test", 10};
+    services[4]  = (Service){5, "X-Ray", 30};
+    services[5]  = (Service){6, "Ultrasound", 35};
+    services[6]  = (Service){7, "MRI Scan", 120};
+    services[7]  = (Service){8, "CT Scan", 100};
+    services[8]  = (Service){9, "ECG", 25};
+    services[9]  = (Service){10, "Vaccination", 18};
+    services[10] = (Service){11, "Minor Surgery", 150};
+    services[11] = (Service){12, "Dental Cleaning", 50};
+    services[12] = (Service){13, "Tooth Extraction", 70};
+    services[13] = (Service){14, "Physiotherapy", 30};
+    services[14] = (Service){15, "Emergency Service", 60};
+}
+
+void add_bill(Billing b) {
+
+    Billing *tmp = realloc(bills_data, (count_bills + 1) * sizeof(Billing));
+
+    if (!tmp) {
+        printf("Memory error!\n");
+        return;
+    }
+    bills_data = tmp;
+    bills_data[count_bills] = b;
+    count_bills++;
+}
+
+void generate_bill(Billing *b, Patient *p, int bill_id[], Service *services, int length) {
+    b->patients = *p;
+    float sum = 0;
+    for (int i = 0; i < length; i++) {
+        for (int j = 0; j < count_serv; j++) {
+            if (services[j].id_of_procedure == bill_id[i]) {
+                sum += services[j].price;
+                break;
+            }
+        }
+    }
+    b->amount = sum;
+    b->paid = false;
+    add_bill(*b);
+
+}
+
+void pay_bill(Billing *b) {
+    float pay;
+    printf("Enter sum paid: ");
+    scanf("%f", &pay);
+    if (pay >= b->amount) {
+        b->paid = true;
+        if (pay > b->amount) {
+            printf("Your change: %.2f\n", pay - b->amount);
+        }
+        b->amount = 0;
+    }
+    else {
+
+        b->amount -= pay;
+        b->paid = false;
+        printf("Remaining: %.2f\n", b->amount);
+    }
+    for (int i = 0; i < count_bills; i++) {
+        if (bills_data[i].patients.id == b->patients.id) {
+            bills_data[i] = *b;
+            break;
+        }
+    }
+}
+
+void print_bill(Billing *b) {
+    printf("Patient: %s\n", b->patients.name);
+    printf("Amount: %.2f\n", b->amount);
+    printf("Status: %s\n", b->paid ? "Paid" : "Not Paid");
+}
 
 // Showing all records in the list
 void display_docs() {
@@ -131,17 +202,17 @@ void retrieve_all(){
 // Done
 void view_appointments() {
     char *appointment;
-    printf("ID WD Mnth Day  Time   Year Spec              Doctor\n");
-    printf("-------------------------------------------------------------------------\n");
+    printf("%-5s %-25s %-25s %-20s %-25s\n", "ID", "WD Mnth Day  Time   Year", "Doctor", "Speciality", "Patient");
+    printf("-----------------------------------------------------------------------------------------------------------\n");
     for (int i = 0; i < count_app; i++) {
         appointment = asctime(&(appointments[i].time));
         appointment[24] = '\0';
-        printf("%d  %s %s      %s\n", appointments[i].appointment_id,appointment, appointments[i].doctor.spec, appointments[i].doctor.name);
+        printf("%-5d %-25s %-25s %-20s %-25s\n", appointments[i].appointment_id,appointment, appointments[i].doctor.name, appointments[i].doctor.spec, appointments[i].patient.name);
     }
 }
 
 // Done
-int check_availability(struct tm app_time) {
+int check_availability(struct tm app_time, int id) {
     if (appointments == NULL)
         return 1;
     int i = 0;
@@ -149,10 +220,10 @@ int check_availability(struct tm app_time) {
     time_t t;
     for (int i = 0; i < count_app; i++) {
         t = mktime(&appointments[i].time);
-        if (tm = t)
-            return 1;
+        if (tm == t && appointments[i].doctor.id == id)
+            return 0;
     }
-    return 0;
+    return 1;
 }
 
 // Done
@@ -221,7 +292,7 @@ void book_appointment() {
         }
     }
     while (true) {
-        printf("Enter the date in format yy/mm/dd HH:MM (Worktime of doctors 9:00-17:00): ");
+        printf("Enter the date in format yyyy/mm/dd HH:MM (Worktime of doctors 9:00-17:00): ");
         if (fgets(buffer, 50, stdin) == NULL) {
             printf("Memory error occurred!");
             return;
@@ -271,7 +342,7 @@ void book_appointment() {
     app_time.tm_hour = hour;
     mktime(&app_time);
 
-    if (check_availability(app_time)) {
+    if (check_availability(app_time, id_doc)) {
         Appointment *temp = realloc(appointments, sizeof(Appointment)*(count_app+1));
         if (!temp) {
             printf("Memory error occurred\n");
@@ -288,21 +359,34 @@ void book_appointment() {
         printf("This time is already booked, please choose another date.\n");
         return;
     }
+    printf("Appointment has been successfully booked\n");
 }
 
 // Done
 void cancel_appointment() {
-    int id;
-    int target_ind;
+    int id = 0;
+    int target_ind = -1;
     Appointment *temp = NULL;
-    view_appointments();
-    printf("Enter an appointment id to cancel: ");
-    scanf("%d", &id);
-    for (int i = 0; i <count_app; i++) {
-        if (appointments[i].appointment_id == id) {
-            target_ind = i;
-            break;
+    while (true) {
+        view_appointments();
+        printf("Enter an appointment id to cancel: ");
+        scanf("%d", &id);
+        if (getchar() != '\n') {
+                printf("Enter a valid appointment's id!\n");
+                while (getchar() != '\n') {}
+                continue;
         }
+        for (int i = 0; i <count_app; i++) {
+            if (appointments[i].appointment_id == id) {
+                target_ind = i;
+                break;
+            }
+        }
+        if (target_ind == -1) {
+            printf("Enter a valid appointment's id!\n");
+            continue;
+        }
+        break;
     }
     temp = appointments;
     if (!temp) {
@@ -328,6 +412,28 @@ void clean_newline(char *str) {
     str[strcspn(str, "\n")] = 0;
 }
 
+int letter_space(const char *str){
+    int hasc=0; // We'll use "hasc" to see if we have at least one letter to avoid name/spec. that just contains spaces
+    for (int i=0; str[i]!='\0'; i++){
+        if (!isalpha(str[i]) && !isspace(str[i])) // It's wrong if name/spec contain anything except letter and spaces
+            return 0;
+        if (!isspace(str[i]))
+            hasc=1; // We found at least one letter
+    }
+    return hasc; // If name/spec. hasn't any letter and contains just spaces, it returns 0
+}
+
+int number_space(const char *str){
+    int hasd=0; // We'll use "hasd" to see if we have at least one number to avoid contact that just contains spaces
+    for (int i=0; str[i]!='\0'; i++){
+        if (!isdigit(str[i]) && !isspace(str[i])) // It's wrong if contact contain anything except number and spaces
+            return 0;
+        if (!isspace(str[i]))
+            hasd=1; // We found at least one number
+    }
+    return hasd; // If contact hasn't any number and contains just spaces, it returns 0
+}
+
 // Adding new doctor
 void add_doc() {
     // Increasing the memory for 1 extra doctor
@@ -339,15 +445,29 @@ void add_doc() {
     doctors = temp;
     printf("\nAdd New Doctor\n");
     doctors[count_doc].id = count_doc+1;
-    printf("Enter Name: ");
-    fgets(doctors[count_doc].name, 50, stdin);
-    clean_newline(doctors[count_doc].name);
-    printf("Enter Specialization: ");
-    fgets(doctors[count_doc].spec, 50, stdin);
-    clean_newline(doctors[count_doc].spec);
-    printf("Enter Contact: ");
-    fgets(doctors[count_doc].contact, 20, stdin);
-    clean_newline(doctors[count_doc].contact);
+    do{
+        printf("Enter Name: ");
+        fgets(doctors[count_doc].name, 50, stdin);
+        clean_newline(doctors[count_doc].name);
+        if(!letter_space(doctors[count_doc].name))
+            printf("Name must contain only letters and spaces(at least 1 letter)\n");
+    } while(!letter_space(doctors[count_doc].name));
+
+    do{
+        printf("Enter Specialization: ");
+        fgets(doctors[count_doc].spec, 50, stdin);
+        clean_newline(doctors[count_doc].spec);
+        if(!letter_space(doctors[count_doc].spec))
+            printf("Spacialization must contain only letters and spaces(at least 1 letter)\n");
+    } while(!letter_space(doctors[count_doc].spec));
+
+    do{
+        printf("Enter Contact: ");
+        fgets(doctors[count_doc].contact, 20, stdin);
+        clean_newline(doctors[count_doc].contact);
+        if(!number_space(doctors[count_doc].contact))
+            printf("Contact must contain only numbers and spaces(at least 1 number)\n");
+    } while(!number_space(doctors[count_doc].contact));
     count_doc++;
     printf("Doctor registered successfully!\n");
 }
@@ -402,8 +522,42 @@ void update_doc() {
     if (!found) printf("Doctor with ID %d not found!\n", id);
 }
 
+// Deleting a doctor from the list
+void delete_doc(){
+    int id, found = 0;
+    Doctor *tmp;
+
+    if (count_doc==0){
+        printf("No records to delete! (-_-)\n");
+        return;
+    }
+    printf("Enter Doctor ID to delete:\n");
+    scanf("%d", &id);
+    for (int i=0; i<count_doc; i++){
+        if(doctors[i].id == id){
+            found=1;
+            for(int j=i; j< count_doc-1; j++){
+                doctors[j] = doctors[j+1];
+            }
+            count_doc--;
+            tmp = doctors;
+            tmp = realloc(doctors, count_doc* sizeof(Doctor));
+            if (!tmp) {
+                printf("Memory error occurred.\n");
+                return;
+            }
+            free(doctors);
+            doctors = tmp;
+            printf("Doctor deleted succesfully!\n");
+            break;
+        }
+    }
+    if (!found)
+        printf("Doctor with this ID %d not found!\n", id);
+}
+
 // Menu
-void Menu() {
+void Menu_doc() {
     int choice;
     do {
         printf("\n#=*= DOCTOR MANAGEMENT SYSTEM =*=#\n");
@@ -411,11 +565,12 @@ void Menu() {
         printf("2. View All Doctors\n");
         printf("3. Search Doctor\n");
         printf("4. Update Doctor\n");
-        printf("5. Exit\n");
+        printf("5. Delete Doctor\n");
+        printf("6. Exit\n");
         printf("Enter choice: ");
         if (scanf("%d", &choice) != 1) { // With this one we don't let endless loop if user write smth else like text etc. 
-            while(getchar() != '\n'); 
-            printf("%s", "Enter only 1, 2, 3, 4 or 5 !");
+            while(getchar()!='\n'); 
+            printf("%s", "Enter only 1, 2, 3, 4, 5 or 6!\n");
             continue;
         }
         getchar();
@@ -424,13 +579,14 @@ void Menu() {
             case 2: display_docs(); break;
             case 3: search_doc(); break;
             case 4: update_doc(); break;
-            case 5: 
+            case 5: delete_doc(); break;
+            case 6:
                 printf("Exiting... Memory freed.\n");
 
                 break;
-            default: printf("Just press 1 to 5!\n");
+            default: printf("Just press 1 to 6!\n");
         }
-    } while (choice != 5);
+    } while (choice != 6);
 }
 
 // Done
@@ -658,61 +814,12 @@ void update (int id){
     }                                       
 }   
 
-void generate_bill(Billing *b, Patient *p,int bill_id[],Service services[],int length_of_bill_id) {
-    b->patients.id = p->id; // Possible to change name of some vars
-    float sum=0;
-    for (int i = 0; i <length_of_bill_id ; i++) {
-        for( int j=0;j<15;j++) // Make a counter with amount of procedures(instead of 15) to make our program more flexible
-        {
-            if(services[j].id_of_procedure==bill_id[i]){
-                sum=sum+services[j].price;
-                break;
-            }
-        }
-    }
-    b->amount =sum;
-    bills[count_bill] = *b;
-    count_bill++;
-}
-
-// Done
-void pay_bill(Billing *b) {
-    int sum_paid = 0;
-    printf("Enter sum paid: ");
-    scanf("%d", &sum_paid);
-    if (sum_paid >= b->amount){
-        b->paid = true;
-        if(sum_paid > b->amount){
-            printf("Here is your change: %.2f\n", sum_paid-(b->amount));
-        }
-    }
-    else{
-        printf("Entered amount of money is not enough, WE NEED MORE!\n");
-        b->amount=b->amount-sum_paid;
-        printf("Balance due: %.2f\n",b->amount);
-        b->paid=false;
-    }
-    for (int i = 0; i < count_bill; i++) {
-        if (bills[i].patients.id == b->patients.id) { // Rename patients to patient
-            bills[i] = *b;
-            break;
-        }
-    }
-
-    return;
-}
-
-void print_bill(Billing *b) { 
-    printf("Patient: %s\n", b->patients.name);
-    printf("Amount: %.2f\n", b->amount);
-    printf("Status: %s\n", b->paid ? "Paid" : "Not Paid");
-}
-
 FILE *fptr;
 FILE *fptr2;
 
-// Very good
 void doctor_report(int doctor_id) {
+
+    /*Fix (Tima ebalay)*/
     if (doctor_id < 0 || doctor_id >= count_doc) {//Note for Naum-->prosto proverka sushestvuet li doktor
         printf("Invalid doctor ID!\n");
         return;
@@ -739,13 +846,13 @@ void doctor_report(int doctor_id) {
             printf("Patient: %s (ID: %d)\n",
                     patients[i].name,
                     patients[i].id);
-            for (int j = 0; j < count_bill; j++) {
-                if (bills[j].patients.id == patients[i].id) {
-                    total_revenue += bills[j].amount;
-                    if (bills[j].paid)//Note for Naum--->eto chtobi schitat to chto ludi oplatili i net po otdelnosti
-                        paid_revenue = paid_revenue + bills[j].amount;
+            for (int j = 0; j < count_bills; j++) {
+                if (bills_data[j].patients.id == patients[i].id) {
+                    total_revenue += bills_data[j].amount;
+                    if (bills_data[j].paid)//Note for Naum--->eto chtobi schitat to chto ludi oplatili i net po otdelnosti
+                        paid_revenue = paid_revenue + bills_data[j].amount;
                     else
-                        unpaid_revenue = unpaid_revenue + bills[j].amount;
+                        unpaid_revenue = unpaid_revenue + bills_data[j].amount;
                 }
             }
         }
@@ -757,6 +864,72 @@ void doctor_report(int doctor_id) {
     printf("Unpaid: %.2f\n", unpaid_revenue);
 
     printf("\n=====================================\n");
+}
+
+int last_id() {
+    FILE *file2 = fopen("Data.bin", "rb");
+    if (file2 == NULL) {
+        return 0;
+    }
+
+    int last_id = 0;
+    fread(&last_id, sizeof(int), 1, file2);
+    fclose(file2);
+    return last_id;
+}
+
+void save_id(int last_id){
+    FILE *file2=fopen("Data.bin","wb");
+    fwrite(&last_id, sizeof(int), 1, file2);
+    fclose(file2);
+}
+
+
+void Service_add(Service **services) {
+    Service *tmp = realloc(*services, (count_serv + 1) * sizeof(Service));
+    if (!tmp) {
+        printf("Memory error!\n");
+        return;
+    }
+
+    *services = tmp;
+
+    Service *s = &(*services)[count_serv];
+
+    printf("Enter name: \n");//otstupi tok ostalos
+    scanf(" %99[^\n]", s->name);//NOTE FOR NAUM--> Смотри это типо он берет 99 символов до конца строки, это будет лучше, но работает или нет , это уже совсем другой вопрос
+    printf("Enter price: \n");//i tuta
+    scanf("%d", &s->price);
+
+    s->id_of_procedure = count_serv + 1;
+    count_serv++;
+}
+
+void delete_service(Service *services, int id) {
+    int index = -1;
+    Service *tmp;
+    for (int i = 0; i < count_serv; i++) {
+        if (services[i].id_of_procedure == id) {
+            index = i;
+            break;
+        }
+    }
+    if (index == -1) {
+        printf("Not found\n");
+        return;
+    }
+    for (int i = index; i < count_serv - 1; i++) {
+        services[i]=services[i+1];
+    }
+    count_serv--;
+    tmp=realloc(services, sizeof(Doctor)*count_serv);
+    if (!tmp) {
+        printf("Memory error occurred\n");
+        return;
+    }
+    free(services);
+    services = tmp;
+    printf("Deleted\n");
 }
 
 // Done
@@ -779,18 +952,137 @@ void save_id(int last_id){
     fclose(file2);
 }
 
+void Menu_patient(){
+    int choice;
+    int num;
+    int id;
+    do{
+        printf("\n#=*= PATIENT MANAGEMENT =*=#\n");
+        printf("1. Register Patients\n");
+        printf("2. View Patient\n");
+        printf("3. Search Patient by ID\n");
+        printf("4. Update Patient\n");
+        printf("5. Exit\n");
+        printf("Enter choice: ");
+        if (scanf("%d", &choice) != 1) {
+            while(getchar() != '\n'); 
+            printf("%s", "Enter only 1, 2, 3, 4 or 5!");
+            continue;
+        }
+        getchar();
+        switch(choice){
+            case 1:
+                printf("Enter the number of people that you want to register: ");
+                scanf("%d",&num);
+                getchar();
+                regist(num);
+                break;
+            case 2:
+                retrieve_all();
+                break;
+            case 3:
+                printf("Enter id: ");
+                scanf("%d",&id);
+                retrieve(id);
+                break;
+            case 4:
+                printf("Enter id: ");
+                scanf("%d",&id);
+                update(id);
+                break;
+            case 5:
+                printf("Exiting... \n");
+                break;
+            default:
+                printf("Just press 1 to 5!\n");
+        }
+    } while(choice!=5);
+}
+
+void Menu_appointment(){
+    int choice;
+    do{
+        printf("\n#=*= APPOINTMENT MANAGEMENT =*=#\n");
+        printf("1. Book Appointment\n");
+        printf("2. View\n");
+        printf("3. Cancel Appointment\n");
+        printf("4. Exit\n");
+        printf("Enter your choice: ");
+        if (scanf("%d", &choice) != 1) {
+            while(getchar() != '\n'); 
+            printf("%s", "Enter only 1, 2, 3 or 4 !");
+            continue;
+        }
+        getchar();
+        switch(choice){
+            case 1:
+                book_appointment();
+                break;
+            case 2:
+                view_appointments();
+                break;
+            case 3:
+                cancel_appointment();
+                break;
+            case 4:
+                printf("Exiting... \n");
+                break;
+            default:
+                printf("Just press 1 to 4!\n");
+        }
+    } while(choice!=4);
+}
+
 int main(void) {
-    Menu();
-    regist(1);
+    // Menu();
+    // regist(2);
 
 
-    int exit = 0;
-    while (exit != 1) {
-    book_appointment();
-    view_appointments();
-    printf("Do you want to exit?: ");
-    scanf("%d", &exit);
-    }
-    cancel_appointment();
-    view_appointments();
+    // int exit = 0;
+    // while (exit != 1) {
+    // book_appointment();
+    // view_appointments();
+    // printf("Do you want to exit?: ");
+    // scanf("%d", &exit);
+    // }
+    // cancel_appointment();
+    // view_appointments();
+
+    int choice;
+    do{
+        printf("\n#=*= HOSPITAL MANAGEMENT SYSTEM =*=#\n");
+        printf("1. Doctor Management\n");
+        printf("2. Patient Management\n");
+        printf("3. Appointment Management\n");
+        printf("4. Billing\n");
+        printf("5. Reporting\n");
+        printf("6. Exit\n");
+        printf("Enter your choice: ");
+        if (scanf("%d", &choice) != 1){
+            while(getchar() != '\n'); 
+            printf("%s", "Enter only 1, 2, 3, 4, 5 or 6 !");
+            continue;
+        }
+        getchar();
+        switch(choice){
+            case 1:
+                Menu_doc();
+                break;
+            case 2:
+                Menu_patient();
+                break;
+            case 3:
+                Menu_appointment();
+                break;
+            case 4:
+                //Menu_billing();
+            case 5:
+                //Menu_reporting();
+            case 6:
+                printf("Exiting... \n");
+                break;
+            default:
+                printf("Just press 1 to 6!\n");
+        }
+    } while(choice != 6);
 }
