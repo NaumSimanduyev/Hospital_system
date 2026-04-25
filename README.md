@@ -88,6 +88,11 @@ gcc main.c doctors.c patients.c appointments.c files.c billing_report.c -o hospi
 
 ## 👨‍💻 Authors
 
-* Your Team / Your Names
+* Naum Simanfuyev
+* Khayal Teyyubov
+* Timofey Yarkovoy
+* Zahra Ahmadzada
+* Narmin Gasimova
+* Aylin Batiyeva
 
 ---
