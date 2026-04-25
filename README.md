@@ -59,7 +59,7 @@ It allows managing **patients, doctors, and appointments** using dynamic memory 
 1. Compile the project:
 
 ```bash
-gcc main.c doctors.c patients.c appointments.c -o hospital
+gcc main.c doctors.c patients.c appointments.c files.c billing_report.c -o hospital
 ```
 
 2. Run the program:
@@ -82,8 +82,6 @@ gcc main.c doctors.c patients.c appointments.c -o hospital
 
 * Save/load disease history
 * Improve UI formatting
-* Add search by name
-* Add delete functionality
 * Add authentication system
 
 ---
