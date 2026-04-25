@@ -119,6 +119,7 @@ void load_services() {
         return;        
     }
     fread(services, sizeof(Service), count_serv, f);
+    next_service_id = services[count_serv-1].id_of_procedure + 1;
     fclose(f);
 }
 
